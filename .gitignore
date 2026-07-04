@@ -1,0 +1,15 @@
+# Python compilation bytecode cache files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Local environment configuration secrets
+.env
+
+# Database storage file binaries
+cybersakhi.db
+
+# Virtual environments
+venv/
+.venv/
+env/
