@@ -1,9 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from typing import Optional
 from src.database import get_db
 from src.models import Incident, IncidentStatus
-from src.schemas import IncidentResponse, AdminStatusUpdate
+from src.schemas import IncidentResponse, AdminStatusUpdate, DashboardStatsResponse
 from src.security import require_admin
 
 router = APIRouter(prefix="/admin/incidents", tags=["Administrative Control Hub"])
@@ -75,3 +76,36 @@ def delete_incident(id: int, db: Session = Depends(get_db), _admin = Depends(req
     db.delete(incident)
     db.commit()
     return None
+
+@router.get("/dashboard/stats", response_model=DashboardStatsResponse)
+def get_dashboard_statistics(
+    db: Session = Depends(get_db),
+    _admin = Depends(require_admin)
+):
+    """
+    Computes high-level aggregated matrix summaries across all logged cybercrime incidents.
+    Provides data distributions tailored for instant dashboard visualization.
+    """
+    # 1. Calculate Core High-Level Metrics
+    total_count = db.query(func.count(Incident.id)).scalar() or 0
+    total_loss = db.query(func.sum(Incident.loss_amount)).scalar() or 0.0
+
+    # 2. Compute Priority Distribution (Normal vs High)
+    priority_rows = db.query(Incident.priority, func.count(Incident.id)).group_by(Incident.priority).all()
+    priority_dist = {row[0]: row[1] for row in priority_rows}
+
+    # 3. Compute Status Distribution (Pending, Under Review, etc.)
+    status_rows = db.query(Incident.status, func.count(Incident.id)).group_by(Incident.status).all()
+    status_dist = {row[0].value: row[1] for row in status_rows}
+
+    # 4. Compute Category Distribution (Phishing, UPI Fraud, etc.)
+    category_rows = db.query(Incident.category, func.count(Incident.id)).group_by(Incident.category).all()
+    category_dist = {row[0]: row[1] for row in category_rows}
+
+    return {
+        "total_incidents": total_count,
+        "total_financial_loss": total_loss,
+        "priority_distribution": priority_dist,
+        "status_distribution": status_dist,
+        "category_distribution": category_dist
+    }

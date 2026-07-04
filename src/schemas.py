@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Optional
+from typing import Optional, Dict
 from pydantic import BaseModel, EmailStr, Field
 from src.models import UserRole, IncidentStatus
 
@@ -51,3 +51,11 @@ class IncidentResponse(BaseModel):
 class AdminStatusUpdate(BaseModel):
     status: IncidentStatus
     admin_remark: str = Field(..., min_length=5, max_length=500)
+
+
+class DashboardStatsResponse(BaseModel):
+    total_incidents: int
+    total_financial_loss: float
+    priority_distribution: Dict[str, int]
+    status_distribution: Dict[str, int]
+    category_distribution: Dict[str, int]
